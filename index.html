@@ -3,179 +3,173 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Веб-разработчик — Личная визитка</title>
+<title>Савелий Полегенко — Веб-разработчик</title>
 <style>
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
-
-  html, body {
-    height: 100%;
-  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    background-color: #0d1117;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #1f6feb22, transparent 40%),
+                radial-gradient(circle at 80% 100%, #23863622, transparent 40%),
+                #0d1117;
     color: #e6edf3;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 24px;
-    min-height: 100vh;
   }
 
   .card {
-    background-color: #161b22;
+    background: #161b22cc;
+    backdrop-filter: blur(12px);
     border: 1px solid #30363d;
-    border-radius: 16px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
-    max-width: 480px;
+    border-radius: 20px;
+    max-width: 520px;
     width: 100%;
     padding: 40px 32px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
     text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    animation: fadeUp 0.6s ease both;
   }
 
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .avatar-wrap {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    margin: 0 auto 20px;
+  }
+
+  .avatar-wrap::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: conic-gradient(#58a6ff, #238636, #58a6ff);
+    animation: spin 6s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
   .avatar {
-    width: 96px;
-    height: 96px;
+    position: relative;
+    width: 112px;
+    height: 112px;
     border-radius: 50%;
     background: linear-gradient(135deg, #58a6ff, #1f6feb);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 40px;
-    font-weight: 600;
+    font-size: 46px;
+    font-weight: 700;
     color: #0d1117;
-    margin-bottom: 24px;
-    box-shadow: 0 4px 16px rgba(31, 111, 235, 0.4);
+    border: 4px solid #161b22;
   }
 
-  h1 {
-    font-size: 28px;
-    font-weight: 600;
-    color: #e6edf3;
-    margin-bottom: 8px;
-  }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
 
   .role {
     color: #58a6ff;
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
     margin-bottom: 20px;
   }
 
   .description {
     color: #8b949e;
     font-size: 15px;
-    line-height: 1.6;
-    margin-bottom: 28px;
-    max-width: 380px;
+    line-height: 1.65;
+    margin-bottom: 26px;
   }
 
   .skills {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     justify-content: center;
-    margin-bottom: 32px;
+    margin-bottom: 28px;
   }
 
   .pill {
-    background-color: #21262d;
+    background: #21262d;
     border: 1px solid #30363d;
-    color: #e6edf3;
-    font-size: 14px;
-    padding: 6px 16px;
+    color: #c9d1d9;
+    font-size: 13px;
+    padding: 6px 14px;
     border-radius: 20px;
-    transition: border-color 0.2s ease, color 0.2s ease;
+    transition: 0.2s;
   }
 
-  .pill:hover {
-    border-color: #58a6ff;
-    color: #58a6ff;
+  .pill:hover { border-color: #58a6ff; color: #58a6ff; transform: translateY(-2px); }
+
+  .prices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 28px;
+    text-align: left;
   }
 
-  .buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
+  .price-item {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 14px 16px;
   }
+
+  .price-item .name { font-size: 13px; color: #8b949e; margin-bottom: 4px; }
+  .price-item .cost { font-size: 18px; font-weight: 700; color: #3fb950; }
+
+  .buttons { display: flex; flex-direction: column; gap: 12px; }
 
   .btn {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     text-decoration: none;
-    text-align: center;
     font-size: 15px;
     font-weight: 600;
-    padding: 12px 20px;
+    padding: 13px 20px;
     border-radius: 10px;
-    transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    transition: 0.2s;
   }
 
-  .btn:hover {
-    transform: translateY(-2px);
+  .btn:hover { transform: translateY(-2px); }
+
+  .btn-telegram { background: #238636; color: #fff; }
+  .btn-telegram:hover { background: #2ea043; }
+
+  .btn-email { background: #21262d; border: 1px solid #30363d; color: #e6edf3; }
+  .btn-email:hover { border-color: #58a6ff; color: #58a6ff; }
+
+  .note {
+    margin-top: 22px;
+    font-size: 13px;
+    color: #6e7681;
   }
 
-  .btn-telegram {
-    background-color: #238636;
-    color: #ffffff;
-  }
-
-  .btn-telegram:hover {
-    background-color: #2ea043;
-  }
-
-  .btn-email {
-    background-color: #21262d;
-    border: 1px solid #30363d;
-    color: #e6edf3;
-  }
-
-  .btn-email:hover {
-    border-color: #58a6ff;
-    color: #58a6ff;
-  }
-
-  @media (max-width: 400px) {
-    body {
-      padding: 12px;
-    }
-
-    .card {
-      padding: 28px 18px;
-    }
-
-    h1 {
-      font-size: 22px;
-    }
-
-    .role {
-      font-size: 14px;
-    }
-
-    .description {
-      font-size: 14px;
-    }
-
-    .btn {
-      font-size: 14px;
-      padding: 11px 16px;
-    }
+  @media (max-width: 420px) {
+    .card { padding: 28px 18px; }
+    h1 { font-size: 22px; }
+    .prices { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
   <div class="card">
-    <div class="avatar">S</div>
+    <div class="avatar-wrap">
+      <div class="avatar">S</div>
+    </div>
     <h1>Савелий Полегенко</h1>
     <div class="role">Веб-разработчик · Сайты под ключ</div>
-    <p class="description">Делаю сайты-визитки и лендинги под заказ, быстро и адаптивно.</p>
+    <p class="description">Делаю сайты-визитки и лендинги под заказ: быстро, адаптивно, с современным дизайном. Первый заказ — за 24 часа.</p>
     <div class="skills">
       <span class="pill">HTML</span>
       <span class="pill">CSS</span>
@@ -183,10 +177,21 @@
       <span class="pill">Адаптив</span>
       <span class="pill">Bolt</span>
     </div>
-    <div class="buttons">
-      <a href="https://t.me/nyashevm" target="_blank" rel="noopener" class="btn btn-telegram">Написать в Telegram</a>
-      <a href="mailto:polegenkosavelij@gmail.com" class="btn btn-email">Отправить email</a>
+    <div class="prices">
+      <div class="price-item">
+        <div class="name">Сайт-визитка</div>
+        <div class="cost">500 ₽</div>
+      </div>
+      <div class="price-item">
+        <div class="name">Лендинг</div>
+        <div class="cost">1500 ₽</div>
+      </div>
     </div>
+    <div class="buttons">
+      <a href="https://t.me/nyashevm" target="_blank" rel="noopener" class="btn btn-telegram">✈ Написать в Telegram</a>
+      <a href="mailto:polegenkosavelij@gmail.com" class="btn btn-email">✉ Отправить email</a>
+    </div>
+    <p class="note">Оплата на карту · Правки бесплатно · Срок от 1 дня</p>
   </div>
 </body>
 </html>
