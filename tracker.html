@@ -2,11 +2,13 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
 <meta name="description" content="МАССА·45 — личный трекер тренировок, питания и веса. Цель: 45 кг.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:">
 <title>МАССА·45 — трекер спорта и питания</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💪</text></svg>">
+<link rel="manifest" href='data:application/manifest+json,{"name":"МАССА·45","short_name":"МАССА","start_url":".","display":"standalone","background_color":"%230d1117","theme_color":"%230d1117","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%2358a6ff%27/%3E%3Ctext y=%27.9em%27 font-size=%2770%27 x=%2715%27%3E💪%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"}]}'>
 <style>
 /* ============ ПАЛИТРА / БАЗА ============ */
 :root{
@@ -34,7 +36,6 @@ input{font-family:inherit}
 .muted{color:var(--muted)} .sm{font-size:12px}
 b,strong{font-weight:800}
 
-/* скроллбары в стиле приложения */
 *{scrollbar-width:thin;scrollbar-color:#30363d transparent}
 ::-webkit-scrollbar{width:8px;height:6px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -116,7 +117,6 @@ h2.display{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.15
 .hero-emoji{font-size:44px;line-height:1;filter:drop-shadow(0 6px 18px rgba(88,166,255,.35));animation:bob 3.4s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 
-/* чипы и теги */
 .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;
   padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--inset);color:var(--muted);white-space:nowrap}
 .chip-blue{color:var(--accent);border-color:rgba(88,166,255,.4);background:rgba(88,166,255,.1)}
@@ -311,7 +311,6 @@ form.card h3{font-size:15px;font-weight:800}
 .goal-chip b{font-size:15px;color:var(--green)}
 .goal-chip span{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 
-/* график */
 .chart-wrap svg{width:100%;height:auto;display:block}
 .ch-grid{stroke:#21262d;stroke-width:1}
 .ch-lbl{fill:#8b949e;font-size:10px;font-family:var(--font)}
@@ -431,12 +430,10 @@ body.locked main{overflow:hidden}
   </header>
 
   <main id="main">
-    <!-- ===== ТРЕНИРОВКА ===== -->
     <section id="tab-workout" class="tab" role="tabpanel" aria-labelledby="nav-workout">
       <div id="workoutBody" style="display:contents"></div>
     </section>
 
-    <!-- ===== ПИТАНИЕ ===== -->
     <section id="tab-food" class="tab" role="tabpanel" aria-labelledby="nav-food">
       <div class="card hero-card">
         <div class="card-head"><h3>Цели на сегодня</h3><span class="chip chip-blue" id="foodDate"></span></div>
@@ -479,7 +476,6 @@ body.locked main{overflow:hidden}
       </div>
     </section>
 
-    <!-- ===== ВЕС ===== -->
     <section id="tab-weight" class="tab" role="tabpanel" aria-labelledby="nav-weight">
       <div class="card hero-card">
         <div class="row-between">
@@ -517,7 +513,6 @@ body.locked main{overflow:hidden}
       </div>
     </section>
 
-    <!-- ===== ПРОФИЛЬ ===== -->
     <section id="tab-profile" class="tab" role="tabpanel" aria-labelledby="nav-profile">
       <div id="profileBody" style="display:contents"></div>
     </section>
@@ -561,322 +556,404 @@ body.locked main{overflow:hidden}
 
 <script>
 'use strict';
+
 /* ================= ХЕЛПЕРЫ ================= */
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const uid=()=> (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'id-'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const parseNum=v=>{const n=parseFloat(String(v).replace(',','.').trim());return isFinite(n)?n:NaN;};
-const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
-const dkey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const fromKey=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c);};
-const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
-const fmtInt=n=>Math.round(n).toLocaleString('ru-RU');
-const fmtW=n=>n.toFixed(1).replace('.',',');
-const fmtG=n=>{const r=Math.round(n*10)/10;return (r%1===0?String(r):r.toFixed(1)).replace('.',',');};
-const fmtTime=ts=>new Date(ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-const fmtFull=(d=new Date())=>cap(new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(d));
-const fmtShort=k=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(fromKey(k));
-const fmtHist=k=>new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'short'}).format(fromKey(k));
-const fmtDM=k=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(fromKey(k));
-const weekday=k=>new Intl.DateTimeFormat('ru-RU',{weekday:'long'}).format(fromKey(k));
-const plural=(n,a,b,c)=>{const m=n%100;if(m>=11&&m<=14)return c;const r=n%10;return r===1?a:(r>=2&&r<=4?b:c);};
-const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const vibrate=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
-const ICON={
-  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 016 0v3"/></svg>',
-  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M9.5 6V4.5h5V6M7 6.5l1 13h8l1-13M10 10.5v6M14 10.5v6"/></svg>',
-  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2.12 2.12 0 013 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/></svg>',
-  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3.5 9.5 8 14"/><path d="M3.5 9.5H15a5.5 5.5 0 010 11H9"/></svg>',
-  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.5h15"/></svg>'
+/** @param {string} s @returns {HTMLElement|null} */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2,9);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/** Парсит число из строки (поддерживает запятую и точку) */
+const parseNum = v => { const n = parseFloat(String(v).replace(',', '.').trim()); return isFinite(n) ? n : NaN; };
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const dkey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fromKey = k => { const [a,b,c] = k.split('-').map(Number); return new Date(a, b-1, c); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const fmtInt = n => Math.round(n).toLocaleString('ru-RU');
+const fmtW = n => n.toFixed(1).replace('.', ',');
+const fmtG = n => { const r = Math.round(n*10)/10; return (r%1===0 ? String(r) : r.toFixed(1)).replace('.', ','); };
+const fmtTime = ts => new Date(ts).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+const fmtFull = (d = new Date()) => cap(new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'}).format(d));
+const fmtShort = k => new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short'}).format(fromKey(k));
+const fmtHist = k => new Intl.DateTimeFormat('ru-RU', {weekday:'short', day:'numeric', month:'short'}).format(fromKey(k));
+const fmtDM = k => new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'long'}).format(fromKey(k));
+const weekday = k => new Intl.DateTimeFormat('ru-RU', {weekday:'long'}).format(fromKey(k));
+const plural = (n, a, b, c) => { const m = n%100; if (m>=11 && m<=14) return c; const r = n%10; return r===1 ? a : (r>=2 && r<=4 ? b : c); };
+const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e) {} };
+
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 016 0v3"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M9.5 6V4.5h5V6M7 6.5l1 13h8l1-13M10 10.5v6M14 10.5v6"/></svg>',
+  pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2.12 2.12 0 013 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3.5 9.5 8 14"/><path d="M3.5 9.5H15a5.5 5.5 0 010 11H9"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.5h15"/></svg>'
 };
 
 /* ================= КОНСТАНТЫ ================= */
-const KEY='massa45:v1';
-const KCAL_GOAL=2800, PROT_GOAL=80, START_W=38, GOAL_W=45;
-const SCHED=[1,3,5]; // Пн, Ср, Пт
-const TYPES=[
-  {id:'А',name:'Тренировка А',focus:'База · грудь и ноги',ex:[
-    {n:'Отжимания',short:'отжим.',g:'отжиманий',v:10,u:'раз',ico:'💪'},
-    {n:'Приседания',short:'присед.',g:'приседаний',v:30,u:'раз',ico:'🦵'},
-    {n:'Планка',short:'планка',g:'сек планки',v:45,u:'сек',ico:'⏱️',timed:true}]},
-  {id:'Б',name:'Тренировка Б',focus:'Выносливость · ноги и кор',ex:[
-    {n:'Отжимания',short:'отжим.',g:'отжиманий',v:12,u:'раз',ico:'💪'},
-    {n:'Выпады',short:'выпады',g:'выпадов',v:24,u:'раз',ico:'🚶'},
-    {n:'Планка',short:'планка',g:'сек планки',v:60,u:'сек',ico:'⏱️',timed:true}]},
-  {id:'В',name:'Тренировка В',focus:'Сила и статика',ex:[
-    {n:'Отжимания',short:'отжим.',g:'отжиманий',v:15,u:'раз',ico:'💪'},
-    {n:'Приседания',short:'присед.',g:'приседаний',v:35,u:'раз',ico:'🦵'},
-    {n:'Стульчик у стены',short:'стульчик',g:'сек у стены',v:40,u:'сек',ico:'🪑',timed:true}]}
+const SCHEMA_VERSION = 2;
+const KEY = 'massa45:v' + SCHEMA_VERSION;
+const KEY_LEGACY = 'massa45:v1';
+const KCAL_GOAL = 2800, PROT_GOAL = 80, START_W = 38, GOAL_W = 45;
+const SCHED = [1, 3, 5]; // Пн, Ср, Пт
+const TYPES = [
+  {id:'А', name:'Тренировка А', focus:'База · грудь и ноги', ex:[
+    {n:'Отжимания', short:'отжим.', g:'отжиманий', v:10, u:'раз', ico:'💪'},
+    {n:'Приседания', short:'присед.', g:'приседаний', v:30, u:'раз', ico:'🦵'},
+    {n:'Планка', short:'планка', g:'сек планки', v:45, u:'сек', ico:'⏱️', timed:true}]},
+  {id:'Б', name:'Тренировка Б', focus:'Выносливость · ноги и кор', ex:[
+    {n:'Отжимания', short:'отжим.', g:'отжиманий', v:12, u:'раз', ico:'💪'},
+    {n:'Выпады', short:'выпады', g:'выпадов', v:24, u:'раз', ico:'🚶'},
+    {n:'Планка', short:'планка', g:'сек планки', v:60, u:'сек', ico:'⏱️', timed:true}]},
+  {id:'В', name:'Тренировка В', focus:'Сила и статика', ex:[
+    {n:'Отжимания', short:'отжим.', g:'отжиманий', v:15, u:'раз', ico:'💪'},
+    {n:'Приседания', short:'присед.', g:'приседаний', v:35, u:'раз', ico:'🦵'},
+    {n:'Стульчик у стены', short:'стульчик', g:'сек у стены', v:40, u:'сек', ico:'🪑', timed:true}]}
 ];
-const QUICK=[
-  {e:'🥣',n:'Овсянка на молоке',k:450,p:15},
-  {e:'🍌',n:'Банан + арахисовая паста',k:290,p:8},
-  {e:'🥚',n:'Яичница из 2 яиц',k:220,p:13},
-  {e:'🍗',n:'Курица с рисом',k:620,p:38},
-  {e:'🥛',n:'Творог 200 г + мёд',k:320,p:28},
-  {e:'🥪',n:'Бутерброд с сыром',k:310,p:12},
-  {e:'🥤',n:'Какао на молоке',k:240,p:9}
+const QUICK = [
+  {e:'🥣', n:'Овсянка на молоке', k:450, p:15},
+  {e:'🍌', n:'Банан + арахисовая паста', k:290, p:8},
+  {e:'🥚', n:'Яичница из 2 яиц', k:220, p:13},
+  {e:'🍗', n:'Курица с рисом', k:620, p:38},
+  {e:'🥛', n:'Творог 200 г + мёд', k:320, p:28},
+  {e:'🥪', n:'Бутерброд с сыром', k:310, p:12},
+  {e:'🥤', n:'Какао на молоке', k:240, p:9}
 ];
-const typeOf=id=>TYPES.find(t=>t.id===id)||TYPES[0];
-const exLine=t=>t.ex.map(x=>x.timed?`${x.v} с ${x.short}`:`${x.v} ${x.short}`).join(' · ');
-const volumeLine=t=>t.ex.map(x=>`${x.v*3} ${x.g}`).join(' · ');
-const timedEx=t=>t.ex.find(x=>x.timed);
+const typeOf = id => TYPES.find(t => t.id===id) || TYPES[0];
+const exLine = t => t.ex.map(x => x.timed ? `${x.v} с ${x.short}` : `${x.v} ${x.short}`).join(' · ');
+const volumeLine = t => t.ex.map(x => `${x.v*3} ${x.g}`).join(' · ');
+const timedEx = t => t.ex.find(x => x.timed);
 
 /* ================= СОСТОЯНИЕ ================= */
-let lsWarned=false;
-function fresh(withDemo){
-  const now=new Date(), tk=dkey(now);
-  const st={v:1,sound:true,greetKey:null,workouts:[],foods:[],weights:[],today:null};
-  const startKey=withDemo?dkey(addDays(now,-14)):tk;
-  const sd=fromKey(startKey); sd.setHours(8,0,0,0);
-  st.weights.push({id:uid(),dateKey:startKey,ts:sd.getTime(),value:START_W});
-  if(withDemo){
-    const b1=new Date(now);b1.setHours(8,30,0,0);
-    const b2=new Date(now);b2.setHours(11,0,0,0);
-    st.foods.push({id:uid(),dateKey:tk,ts:b1.getTime(),name:'Овсянка на молоке + банан',kcal:480,protein:16});
-    st.foods.push({id:uid(),dateKey:tk,ts:b2.getTime(),name:'Бутерброд с сыром и маслом',kcal:320,protein:9});
+let lsWarned = false;
+let storageBroken = false;
+
+/** Создаёт свежее состояние */
+function fresh(withDemo) {
+  const now = new Date(), tk = dkey(now);
+  const st = { v: SCHEMA_VERSION, sound: true, greetKey: null, workouts: [], foods: [], weights: [], today: null };
+  const startKey = withDemo ? dkey(addDays(now, -14)) : tk;
+  const sd = fromKey(startKey); sd.setHours(8, 0, 0, 0);
+  st.weights.push({ id: uid(), dateKey: startKey, ts: sd.getTime(), value: START_W });
+  if (withDemo) {
+    const b1 = new Date(now); b1.setHours(8, 30, 0, 0);
+    const b2 = new Date(now); b2.setHours(11, 0, 0, 0);
+    st.foods.push({ id: uid(), dateKey: tk, ts: b1.getTime(), name: 'Овсянка на молоке + банан', kcal: 480, protein: 16 });
+    st.foods.push({ id: uid(), dateKey: tk, ts: b2.getTime(), name: 'Бутерброд с сыром и маслом', kcal: 320, protein: 9 });
   }
   return st;
 }
-function load(){
-  try{
-    const raw=localStorage.getItem(KEY);
-    if(!raw)return fresh(true);
-    const s=JSON.parse(raw);
-    if(!s||!Array.isArray(s.weights)||!Array.isArray(s.foods)||!Array.isArray(s.workouts))return fresh(true);
-    s.sound=s.sound!==false;
-    return s;
-  }catch(e){return fresh(true);}
-}
-let state=load();
-function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(state));}
-  catch(e){if(!lsWarned){lsWarned=true;toast('⚠️','Не удалось сохранить: данные могут не пережить перезагрузку');}}
-}
-const todayKey=()=>dkey();
-const isTrainingDay=(d=new Date())=>SCHED.includes(d.getDay());
-const completedToday=()=>state.workouts.find(w=>w.dateKey===todayKey());
-const todayFoods=()=>state.foods.filter(f=>f.dateKey===todayKey());
-const sortedWeights=()=>[...state.weights].sort((a,b)=>a.dateKey===b.dateKey?a.ts-b.ts:(a.dateKey<b.dateKey?-1:1));
-const latestWeight=()=>{const s=sortedWeights();return s.length?s[s.length-1].value:START_W;};
 
-function initSession(){
-  const tk=todayKey(), done=completedToday();
-  if(done){
-    state.today={dateKey:tk,num:done.num,type:done.type,roundsDone:3,times:[],extra:!!done.extra};
-  }else if(state.today&&state.today.dateKey===tk){
+/** Миграция схемы данных с предыдущих версий */
+function migrateState(s) {
+  if (!s || typeof s !== 'object') return fresh(true);
+  if (!s.v || s.v < SCHEMA_VERSION) {
+    // миграция v1 → v2: при необходимости добавляем новые поля
+    s.v = SCHEMA_VERSION;
+    // s.newField = defaultValue; // пример миграции
+  }
+  // Валидация структуры
+  if (!Array.isArray(s.weights)) s.weights = [];
+  if (!Array.isArray(s.foods)) s.foods = [];
+  if (!Array.isArray(s.workouts)) s.workouts = [];
+  s.sound = s.sound !== false;
+  return s;
+}
+
+/** Проверяет доступность localStorage */
+function checkStorage() {
+  try {
+    const k = '__massa45_check__';
+    localStorage.setItem(k, '1');
+    localStorage.removeItem(k);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function load() {
+  if (!checkStorage()) {
+    storageBroken = true;
+    return fresh(true);
+  }
+  try {
+    const raw = localStorage.getItem(KEY) || localStorage.getItem(KEY_LEGACY);
+    if (!raw) return fresh(true);
+    const s = JSON.parse(raw);
+    return migrateState(s);
+  } catch (e) {
+    return fresh(true);
+  }
+}
+
+let state = load();
+
+/** Сохраняет состояние с обработкой ошибок квоты */
+function save() {
+  if (storageBroken) return;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch (e) {
+    if (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) {
+      if (!lsWarned) {
+        lsWarned = true;
+        toast('⚠️', 'Хранилище переполнено. Сделайте экспорт и удалите старые замеры.', {
+          label: 'Экспорт',
+          cb: () => exportData()
+        });
+      }
+    } else if (!lsWarned) {
+      lsWarned = true;
+      toast('⚠️', 'Не удалось сохранить: данные могут не пережить перезагрузку');
+    }
+  }
+}
+
+const todayKey = () => dkey();
+const isTrainingDay = (d = new Date()) => SCHED.includes(d.getDay());
+const completedToday = () => state.workouts.find(w => w.dateKey === todayKey());
+const todayFoods = () => state.foods.filter(f => f.dateKey === todayKey());
+const sortedWeights = () => [...state.weights].sort((a, b) => a.dateKey === b.dateKey ? a.ts - b.ts : (a.dateKey < b.dateKey ? -1 : 1));
+const latestWeight = () => { const s = sortedWeights(); return s.length ? s[s.length-1].value : START_W; };
+
+function initSession() {
+  const tk = todayKey(), done = completedToday();
+  if (done) {
+    state.today = { dateKey: tk, num: done.num, type: done.type, roundsDone: 3, times: [], extra: !!done.extra };
+  } else if (state.today && state.today.dateKey === tk) {
     /* продолжаем начатую сессию */
-  }else{
-    const num=state.workouts.length+1;
-    state.today={dateKey:tk,num,type:TYPES[(num-1)%3].id,roundsDone:0,times:[],extra:false};
+  } else {
+    const num = state.workouts.length + 1;
+    state.today = { dateKey: tk, num, type: TYPES[(num-1)%3].id, roundsDone: 0, times: [], extra: false };
   }
   initPlank();
 }
 
 /* ================= ЗВУК (WebAudio, без ассетов) ================= */
-let AC=null,master=null;
-function ac(){
-  if(!state.sound)return null;
-  try{
-    if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
-      AC=new C();master=AC.createGain();master.gain.value=.14;master.connect(AC.destination);}
-    if(AC.state==='suspended')AC.resume();
+let AC = null, master = null;
+function ac() {
+  if (!state.sound) return null;
+  try {
+    if (!AC) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AC = new C();
+      master = AC.createGain();
+      master.gain.value = 0.14;
+      master.connect(AC.destination);
+    }
+    if (AC.state === 'suspended') AC.resume();
     return AC;
-  }catch(e){return null;}
+  } catch (e) {
+    return null;
+  }
 }
-function tone(f,t0,dur,type='sine',vol=1){
-  const c=ac();if(!c)return;
-  try{
-    const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+t0;
-    o.type=type;o.frequency.setValueAtTime(f,t);
-    g.gain.setValueAtTime(.0001,t);
-    g.gain.exponentialRampToValueAtTime(vol,t+.012);
-    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-    o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);
-  }catch(e){}
+function tone(f, t0, dur, type='sine', vol=1) {
+  const c = ac(); if (!c) return;
+  try {
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
 }
-const SFX={
-  tap(){tone(660,0,.07,'sine',.5);},
-  add(){tone(520,0,.09,'sine',.6);tone(780,.07,.12,'sine',.5);},
-  round(){tone(523,0,.12,'triangle',.7);tone(784,.1,.16,'triangle',.7);},
-  win(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.22,'triangle',.8));tone(1568,.4,.3,'sine',.35);},
-  err(){tone(150,0,.16,'square',.3);},
-  beep(){tone(1000,0,.09,'sine',.55);},
-  timer(){[0,.18,.36].forEach(t=>tone(1047,t,.12,'sine',.7));},
-  del(){tone(320,0,.1,'sine',.4);}
+const SFX = {
+  tap()   { tone(660, 0, 0.07, 'sine', 0.5); },
+  add()   { tone(520, 0, 0.09, 'sine', 0.6); tone(780, 0.07, 0.12, 'sine', 0.5); },
+  round() { tone(523, 0, 0.12, 'triangle', 0.7); tone(784, 0.1, 0.16, 'triangle', 0.7); },
+  win()   { [523,659,784,1047].forEach((f,i) => tone(f, i*0.09, 0.22, 'triangle', 0.8)); tone(1568, 0.4, 0.3, 'sine', 0.35); },
+  err()   { tone(150, 0, 0.16, 'square', 0.3); },
+  beep()  { tone(1000, 0, 0.09, 'sine', 0.55); },
+  timer() { [0, 0.18, 0.36].forEach(t => tone(1047, t, 0.12, 'sine', 0.7)); },
+  del()   { tone(320, 0, 0.1, 'sine', 0.4); }
 };
 
 /* ================= ТОСТ ================= */
-let toastTimer=null,toastCb=null;
-function toast(ico,msg,action){
-  const el=$('#toast');toastCb=action?action.cb:null;
-  el.innerHTML=`<span class="t-ico">${ico}</span><span class="t-msg">${msg}</span>`+
-    (action?`<button class="t-act" data-action="toast-action">${esc(action.label)}</button>`:'')+
+let toastTimer = null, toastCb = null;
+function toast(ico, msg, action) {
+  const el = $('#toast'); toastCb = action ? action.cb : null;
+  el.innerHTML = `<span class="t-ico">${ico}</span><span class="t-msg">${msg}</span>` +
+    (action ? `<button class="t-act" data-action="toast-action">${esc(action.label)}</button>` : '') +
     `<button class="t-x" data-action="toast-close" aria-label="Закрыть">${ICON.x}</button>`;
-  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(hideToast,action?5200:4000);
+  toastTimer = setTimeout(hideToast, action ? 5200 : 4000);
 }
-function hideToast(){$('#toast').classList.remove('show');toastCb=null;clearTimeout(toastTimer);}
+function hideToast() { $('#toast').classList.remove('show'); toastCb = null; clearTimeout(toastTimer); }
 
 /* ================= МОДАЛКА ================= */
-let modalResolve=null,modalPrevFocus=null;
-function confirmDialog({title,text,ok}){
-  return new Promise(res=>{
-    modalResolve=res;modalPrevFocus=document.activeElement;
-    $('#mTitle').textContent=title;$('#mText').textContent=text;$('#mOk').textContent=ok;
-    $('#modal').classList.remove('hidden');document.body.classList.add('locked');
+let modalResolve = null, modalPrevFocus = null;
+function confirmDialog({title, text, ok}) {
+  return new Promise(res => {
+    modalResolve = res; modalPrevFocus = document.activeElement;
+    $('#mTitle').textContent = title; $('#mText').textContent = text; $('#mOk').textContent = ok;
+    $('#modal').classList.remove('hidden'); document.body.classList.add('locked');
     $('#mCancel').focus();
   });
 }
-function closeModal(val){
-  if(!modalResolve)return;
-  $('#modal').classList.add('hidden');document.body.classList.remove('locked');
-  const r=modalResolve;modalResolve=null;
-  if(modalPrevFocus&&modalPrevFocus.focus)modalPrevFocus.focus();
+function closeModal(val) {
+  if (!modalResolve) return;
+  $('#modal').classList.add('hidden'); document.body.classList.remove('locked');
+  const r = modalResolve; modalResolve = null;
+  if (modalPrevFocus && modalPrevFocus.focus) modalPrevFocus.focus();
   r(val);
 }
 
 /* ================= КОНФЕТТИ ================= */
-const fx=$('#fx'),fctx=fx.getContext('2d');
-let fxRaf=null,parts=[];
-function fxSize(){
-  const dpr=Math.min(2,window.devicePixelRatio||1);
-  fx.width=innerWidth*dpr;fx.height=innerHeight*dpr;
-  fx.style.width=innerWidth+'px';fx.style.height=innerHeight+'px';
-  fctx.setTransform(dpr,0,0,dpr,0,0);
+const fx = $('#fx'), fctx = fx.getContext('2d');
+let fxRaf = null, parts = [];
+function fxSize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  fx.width = innerWidth * dpr; fx.height = innerHeight * dpr;
+  fx.style.width = innerWidth + 'px'; fx.style.height = innerHeight + 'px';
+  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-function confetti(){
-  if(reduced)return;
+function confetti() {
+  if (reduced) return;
   fxSize();
-  const r=$('#app').getBoundingClientRect();
-  const cx=r.left+r.width/2, cy=r.top+Math.min(r.height*.3,280);
-  const colors=['#58a6ff','#3fb950','#ffa657','#bc8cff','#f778ba','#39c5cf','#d29922'];
-  for(let i=0;i<90;i++){
-    const a=Math.random()*Math.PI*2,sp=140+Math.random()*340;
-    parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-260,g:640,
-      rot:Math.random()*Math.PI,vr:(Math.random()-.5)*10,
-      w:5+Math.random()*5,h:7+Math.random()*7,
-      c:colors[i%colors.length],life:1400+Math.random()*700,age:0});
+  const r = $('#app').getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + Math.min(r.height * 0.3, 280);
+  const colors = ['#58a6ff','#3fb950','#ffa657','#bc8cff','#f778ba','#39c5cf','#d29922'];
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 140 + Math.random() * 340;
+    parts.push({ x:cx, y:cy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 260, g:640,
+      rot: Math.random()*Math.PI, vr:(Math.random()-0.5)*10,
+      w: 5+Math.random()*5, h: 7+Math.random()*7,
+      c: colors[i%colors.length], life: 1400+Math.random()*700, age: 0 });
   }
-  if(fxRaf)cancelAnimationFrame(fxRaf);
-  let last=performance.now();
-  const step=t=>{
-    const dt=Math.min(.033,(t-last)/1000);last=t;
-    fctx.clearRect(0,0,innerWidth,innerHeight);
-    parts=parts.filter(p=>p.age<p.life);
-    for(const p of parts){
-      p.age+=dt*1000;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
-      const fade=clamp((p.life-p.age)/300,0,1);
-      fctx.save();fctx.globalAlpha=fade;fctx.translate(p.x,p.y);fctx.rotate(p.rot);
-      fctx.fillStyle=p.c;fctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);fctx.restore();
+  if (fxRaf) cancelAnimationFrame(fxRaf);
+  let last = performance.now();
+  const step = t => {
+    const dt = Math.min(0.033, (t-last)/1000); last = t;
+    fctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.age < p.life);
+    for (const p of parts) {
+      p.age += dt*1000; p.vy += p.g*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.rot += p.vr*dt;
+      const fade = clamp((p.life - p.age) / 300, 0, 1);
+      fctx.save(); fctx.globalAlpha = fade; fctx.translate(p.x, p.y); fctx.rotate(p.rot);
+      fctx.fillStyle = p.c; fctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); fctx.restore();
     }
-    if(parts.length){fxRaf=requestAnimationFrame(step);}
-    else{fctx.clearRect(0,0,innerWidth,innerHeight);fxRaf=null;}
+    if (parts.length) { fxRaf = requestAnimationFrame(step); }
+    else { fctx.clearRect(0, 0, innerWidth, innerHeight); fxRaf = null; }
   };
-  fxRaf=requestAnimationFrame(step);
+  fxRaf = requestAnimationFrame(step);
 }
-addEventListener('resize',()=>{if(fxRaf)fxSize();});
+addEventListener('resize', () => { if (fxRaf) fxSize(); });
 
 /* ================= АНИМАЦИЯ ЧИСЕЛ ================= */
-function countUp(el,to,fmt){
-  if(!el)return;
-  const from=(el._v==null)?0:el._v;el._v=to;
-  if(from===to||reduced){el.textContent=fmt(to);return;}
+function countUp(el, to, fmt) {
+  if (!el) return;
+  const from = (el._v == null) ? 0 : el._v; el._v = to;
+  if (from === to || reduced) { el.textContent = fmt(to); return; }
   cancelAnimationFrame(el._raf);
-  const t0=performance.now(),dur=650;
-  const step=t=>{
-    const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
-    el.textContent=fmt(from+(to-from)*e);
-    if(p<1)el._raf=requestAnimationFrame(step);
+  const t0 = performance.now(), dur = 650;
+  const step = t => {
+    const p = Math.min(1, (t-t0)/dur), e = 1 - Math.pow(1-p, 3);
+    el.textContent = fmt(from + (to-from)*e);
+    if (p < 1) el._raf = requestAnimationFrame(step);
   };
-  el._raf=requestAnimationFrame(step);
+  el._raf = requestAnimationFrame(step);
 }
 
-/* ================= ТАЙМЕРЫ (планка / отдых) ================= */
-let plank={key:'',dur:45,left:45000,running:false,endAt:0,done:false};
-let rest=null; // {endAt,dur}
-function initPlank(){
-  const t=typeOf(state.today.type),tex=timedEx(t);
-  const key=state.today.dateKey+':'+t.id;
-  if(plank.key!==key){plank={key,dur:tex.v,left:tex.v*1000,running:false,endAt:0,done:false};}
+/* ================= ТАЙМЕРЫ ================= */
+let plank = { key:'', dur:45, left:45000, running:false, endAt:0, done:false };
+let rest = null;
+
+function initPlank() {
+  const t = typeOf(state.today.type), tex = timedEx(t);
+  const key = state.today.dateKey + ':' + t.id;
+  if (plank.key !== key) { plank = { key, dur: tex.v, left: tex.v*1000, running:false, endAt:0, done:false }; }
 }
-function plankToggle(){
-  if(plank.done){plank.left=plank.dur*1000;plank.done=false;}
-  if(plank.running){plank.left=Math.max(0,plank.endAt-Date.now());plank.running=false;}
-  else{plank.endAt=Date.now()+plank.left;plank.running=true;SFX.tap();}
+function plankToggle() {
+  if (plank.done) { plank.left = plank.dur*1000; plank.done = false; }
+  if (plank.running) { plank.left = Math.max(0, plank.endAt - Date.now()); plank.running = false; }
+  else { plank.endAt = Date.now() + plank.left; plank.running = true; SFX.tap(); }
   updatePlankDom();
 }
-function plankReset(){plank.running=false;plank.done=false;plank.left=plank.dur*1000;updatePlankDom();}
-function updatePlankDom(){
-  const sec=$('#plankSec'),ring=$('#plankRing'),btn=$('#plankBtn');
-  if(!sec||!ring||!btn)return;
-  if(plank.done){sec.textContent='✓';ring.style.strokeDashoffset=0;ring.classList.add('done');btn.textContent='Ещё раз';}
-  else{
-    sec.textContent=Math.ceil(plank.left/1000);
-    ring.style.strokeDashoffset=(100*(1-plank.left/(plank.dur*1000))).toFixed(2);
+function plankReset() { plank.running = false; plank.done = false; plank.left = plank.dur*1000; updatePlankDom(); }
+function updatePlankDom() {
+  const sec = $('#plankSec'), ring = $('#plankRing'), btn = $('#plankBtn');
+  if (!sec || !ring || !btn) return;
+  if (plank.done) { sec.textContent = '✓'; ring.style.strokeDashoffset = 0; ring.classList.add('done'); btn.textContent = 'Ещё раз'; }
+  else {
+    sec.textContent = Math.ceil(plank.left/1000);
+    ring.style.strokeDashoffset = (100*(1 - plank.left/(plank.dur*1000))).toFixed(2);
     ring.classList.remove('done');
-    btn.textContent=plank.running?'Пауза':(plank.left<plank.dur*1000?'Продолжить':'Старт');
+    btn.textContent = plank.running ? 'Пауза' : (plank.left < plank.dur*1000 ? 'Продолжить' : 'Старт');
   }
 }
-function stopRest(){rest=null;}
-function updateRestDom(){
-  const el=$('#restChip');if(!el)return;
-  if(!rest){el.innerHTML='';return;}
-  el.innerHTML=`<div class="rest-chip">
+function stopRest() { rest = null; }
+function updateRestDom() {
+  const el = $('#restChip'); if (!el) return;
+  if (!rest) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="rest-chip">
     <span class="r-time num" id="restTime">1:00</span>
     <div class="r-mid"><div class="r-lbl">😮‍💨 Отдых между кругами</div><div class="rest-bar"><i id="restFill" style="width:100%"></i></div></div>
     <button class="btn btn-ghost btn-sm" data-action="skip-rest">Пропустить</button>
   </div>`;
   tickRestDom();
 }
-function tickRestDom(){
-  if(!rest)return;
-  const left=Math.max(0,rest.endAt-Date.now());
-  const t=$('#restTime'),f=$('#restFill');
-  if(t){const s=Math.ceil(left/1000);t.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
-  if(f)f.style.width=(100*left/rest.dur)+'%';
+function tickRestDom() {
+  if (!rest) return;
+  const left = Math.max(0, rest.endAt - Date.now());
+  const t = $('#restTime'), f = $('#restFill');
+  if (t) { const s = Math.ceil(left/1000); t.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+  if (f) f.style.width = (100*left/rest.dur) + '%';
+}
+
+/* ================= РЕНДЕР: БЫСТРЫЕ ПРОДУКТЫ ================= */
+function renderQuickChips() {
+  const el = $('#quickChips');
+  if (!el) return;
+  el.innerHTML = QUICK.map((q, i) =>
+    `<button type="button" class="q-chip" data-action="quick-food" data-idx="${i}">
+      <span class="q-name">${q.e} ${esc(q.n)}</span>
+      <span class="q-kcal">🔥 ${q.k} ккал · 🥩 ${q.p} г</span>
+    </button>`).join('');
 }
 
 /* ================= РЕНДЕР: ТРЕНИРОВКА ================= */
-function weekStrip(){
-  const now=new Date(),mon=addDays(now,-((now.getDay()+6)%7));
-  const labels=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-  let weekDone=0;
-  const cells=labels.map((l,i)=>{
-    const d=addDays(mon,i),k=dkey(d);
-    const sched=SCHED.includes(d.getDay());
-    const done=state.workouts.some(w=>w.dateKey===k);
-    if(done)weekDone++;
-    const today=k===todayKey();
+function weekStrip() {
+  const now = new Date(), mon = addDays(now, -((now.getDay()+6)%7));
+  const labels = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  let weekDone = 0;
+  const cells = labels.map((l, i) => {
+    const d = addDays(mon, i), k = dkey(d);
+    const sched = SCHED.includes(d.getDay());
+    const done = state.workouts.some(w => w.dateKey === k);
+    if (done) weekDone++;
+    const today = k === todayKey();
     return `<div class="week-cell ${sched?'sched':''} ${done?'done':''} ${today?'today':''}"><span>${l}</span><i>${done?'✓':sched?'●':'·'}</i></div>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h3>Тренировочная неделя</h3><span class="chip ${weekDone>=3?'chip-green':'chip-blue'}">${weekDone}/3</span></div><div class="week-row">${cells}</div></div>`;
 }
-function nextScheduled(){
-  const now=new Date();
-  for(let k=1;k<=7;k++){const d=addDays(now,k);if(SCHED.includes(d.getDay()))return d;}
-  return addDays(now,2);
+function nextScheduled() {
+  const now = new Date();
+  for (let k = 1; k <= 7; k++) { const d = addDays(now, k); if (SCHED.includes(d.getDay())) return d; }
+  return addDays(now, 2);
 }
-function nextCard(){
-  const d=nextScheduled(),t=TYPES[state.workouts.length%3];
+function nextCard() {
+  const d = nextScheduled(), t = TYPES[state.workouts.length%3];
   return `<div class="card"><div class="next-line">
     <span class="next-ico">📅</span>
     <div><div class="next-title">Следующая: ${t.name}</div>
     <div class="muted sm">${cap(weekday(dkey(d)))}, ${fmtDM(dkey(d))} · ${exLine(t)} × 3 круга</div></div>
   </div></div>`;
 }
-function historyCard(){
-  if(!state.workouts.length)return '';
-  const rows=[...state.workouts].slice(-3).reverse().map(w=>
+function historyCard() {
+  if (!state.workouts.length) return '';
+  const rows = [...state.workouts].slice(-3).reverse().map(w =>
     `<div class="hist-row"><span class="hist-date">${fmtHist(w.dateKey)}</span><span class="hist-name">Тренировка ${w.type} · №${w.num}${w.extra?' <span class="chip chip-amber" style="font-size:10px;padding:2px 7px">вне графика</span>':''}</span><span class="chip chip-green">3/3 ✓</span></div>`).join('');
   return `<div class="card"><div class="card-head"><h3>Последние тренировки</h3></div>${rows}</div>`;
 }
-function plankCard(){
-  const t=typeOf(state.today.type),tex=timedEx(t);
+function plankCard() {
+  const t = typeOf(state.today.type), tex = timedEx(t);
   return `<div class="card plank-card">
     <div class="plank-left">
       <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
@@ -895,15 +972,15 @@ function plankCard(){
     </div>
   </div>`;
 }
-function roundsCard(t){
-  const rows=[0,1,2].map(i=>{
-    const done=i<t.roundsDone,active=i===t.roundsDone;
-    const time=t.times[i]?`<span class="round-time">в ${fmtTime(t.times[i])}</span>`:'';
-    const right=done
-      ?`<span class="round-check">${ICON.check}</span>`
-      :active
-        ?`<button class="btn btn-primary btn-round" data-action="round" data-i="${i}">${ICON.check} Отметить круг ${i+1}</button>`
-        :`<button class="btn btn-ghost btn-round" disabled>${ICON.lock} Круг ${i+1}</button>`;
+function roundsCard(t) {
+  const rows = [0,1,2].map(i => {
+    const done = i < t.roundsDone, active = i === t.roundsDone;
+    const time = t.times[i] ? `<span class="round-time">в ${fmtTime(t.times[i])}</span>` : '';
+    const right = done
+      ? `<span class="round-check">${ICON.check}</span>`
+      : active
+        ? `<button class="btn btn-primary btn-round" data-action="round" data-i="${i}">${ICON.check} Отметить круг ${i+1}</button>`
+        : `<button class="btn btn-ghost btn-round" disabled>${ICON.lock} Круг ${i+1}</button>`;
     return `<div class="round-row ${done?'done':active?'active':'locked'}">
       ${done?'':`<span class="round-num num">${i+1}</span>`}
       <div class="round-info"><div class="round-name">Круг ${i+1} ${time}</div><div class="round-desc">${exLine(typeOf(t.type))}</div></div>
@@ -914,28 +991,28 @@ function roundsCard(t){
     <div class="card-head"><h3>Круги тренировки</h3><span class="chip chip-blue">${t.roundsDone}/3</span></div>
     <div class="rounds">${rows}</div>
     <div id="restChip"></div>
-    ${t.roundsDone>0?`<button class="link-btn" data-action="undo-round">${ICON.undo} Отменить последний круг</button>`:''}
+    ${t.roundsDone > 0 ? `<button class="link-btn" data-action="undo-round">${ICON.undo} Отменить последний круг</button>` : ''}
   </div>`;
 }
-function renderWorkout(){
-  const t=state.today,type=typeOf(t.type),done=completedToday();
-  let html='';
-  if(done){
-    const dt=typeOf(done.type);
-    const times=(t.dateKey===done.dateKey&&t.times.length===3)
-      ?t.times.map((ts,i)=>`<span>✓ Круг ${i+1} · ${fmtTime(ts)}</span>`).join('')
-      :[1,2,3].map(i=>`<span>✓ Круг ${i}</span>`).join('');
-    html+=`<div class="card banner-success">
+function renderWorkout() {
+  const t = state.today, type = typeOf(t.type), done = completedToday();
+  let html = '';
+  if (done) {
+    const dt = typeOf(done.type);
+    const times = (t.dateKey === done.dateKey && t.times.length === 3)
+      ? t.times.map((ts, i) => `<span>✓ Круг ${i+1} · ${fmtTime(ts)}</span>`).join('')
+      : [1,2,3].map(i => `<span>✓ Круг ${i}</span>`).join('');
+    html += `<div class="card banner-success">
       <div class="b-emoji">🎉</div>
       <h2>Тренировка завершена!</h2>
       <p class="muted">${dt.name} №${done.num} · 3 круга · записано в ${fmtTime(done.ts)}</p>
       <div class="b-volume">💥 Итог: ${volumeLine(dt)}</div>
       <div class="done-rounds">${times}</div>
-      <p class="muted sm" style="margin-top:12px">Теперь恢复 важнее всего: поешь белка и выспись 😴</p>
+      <p class="muted sm" style="margin-top:12px">Теперь восстановление важнее всего: поешь белка и выспись 😴</p>
     </div>`;
-    html+=weekStrip()+nextCard()+historyCard();
-  }else if(isTrainingDay()||t.extra){
-    html+=`<div class="card hero-card">
+    html += weekStrip() + nextCard() + historyCard();
+  } else if (isTrainingDay() || t.extra) {
+    html += `<div class="card hero-card">
       <div class="row-between">
         <div>
           <span class="chip ${t.extra?'chip-amber':'chip-blue'}">${t.extra?'💥 Вне графика':'🔥 Тренировочный день'} · Сессия №${t.num}</span>
@@ -944,15 +1021,15 @@ function renderWorkout(){
         </div>
         <div class="hero-emoji">🏋️</div>
       </div>
-      <div class="ex-list">${type.ex.map(x=>`<div class="ex-row"><span class="ex-ico">${x.ico}</span><span class="ex-name">${x.n}</span><b class="ex-val num">${x.v} ${x.u}</b></div>`).join('')}</div>
+      <div class="ex-list">${type.ex.map(x => `<div class="ex-row"><span class="ex-ico">${x.ico}</span><span class="ex-name">${x.n}</span><b class="ex-val num">${x.v} ${x.u}</b></div>`).join('')}</div>
       <div class="ex-note">Каждое упражнение — в каждом из 3 кругов. Отдых между кругами ~60 сек.</div>
     </div>`;
-    html+=plankCard()+roundsCard(t);
-    if(t.extra&&!isTrainingDay())html+=`<button class="link-btn" data-action="cancel-extra" style="justify-content:center">${ICON.x} Отменить тренировку вне графика</button>`;
-    html+=weekStrip()+historyCard();
-  }else{
-    const d=nextScheduled(),nt=TYPES[state.workouts.length%3];
-    html+=`<div class="card hero-card rest-hero">
+    html += plankCard() + roundsCard(t);
+    if (t.extra && !isTrainingDay()) html += `<button class="link-btn" data-action="cancel-extra" style="justify-content:center">${ICON.x} Отменить тренировку вне графика</button>`;
+    html += weekStrip() + historyCard();
+  } else {
+    const d = nextScheduled(), nt = TYPES[state.workouts.length%3];
+    html += `<div class="card hero-card rest-hero">
       <div class="hero-emoji">🧘</div>
       <h2>День восстановления</h2>
       <p class="muted">Сегодня по графику отдых — мышцы растут именно сейчас.<br>Следующая: <b style="color:var(--accent)">${nt.name}</b>, ${cap(weekday(dkey(d)))}, ${fmtDM(dkey(d))}.</p>
@@ -964,38 +1041,38 @@ function renderWorkout(){
       </ul>
       <button class="btn btn-outline btn-block" data-action="start-extra">💪 Тренироваться сегодня вне графика</button>
     </div>`;
-    html+=weekStrip()+nextCard()+historyCard();
+    html += weekStrip() + nextCard() + historyCard();
   }
-  $('#workoutBody').innerHTML=html;
-  updatePlankDom();updateRestDom();
+  $('#workoutBody').innerHTML = html;
+  updatePlankDom(); updateRestDom();
 }
 
 /* ================= РЕНДЕР: ПИТАНИЕ ================= */
-function renderFood(){
-  const list=todayFoods();
-  const k=list.reduce((s,f)=>s+f.kcal,0),p=list.reduce((s,f)=>s+f.protein,0);
-  $('#foodDate').textContent=fmtDM(todayKey());
-  countUp($('#kcalNow'),k,v=>fmtInt(v));
-  countUp($('#pNow'),p,v=>fmtG(v));
-  $('#kcalFill').style.width=clamp(k/KCAL_GOAL*100,0,100)+'%';
-  $('#pFill').style.width=clamp(p/PROT_GOAL*100,0,100)+'%';
-  $('#kcalBar').classList.toggle('goal-met',k>=KCAL_GOAL);
-  $('#pBar').classList.toggle('goal-met',p>=PROT_GOAL);
-  $('#kcalPct').textContent=Math.round(k/KCAL_GOAL*100)+'%';
-  $('#pPct').textContent=Math.round(p/PROT_GOAL*100)+'%';
-  const kl=$('#kcalLeft'),pl=$('#pLeft');
-  if(k<KCAL_GOAL){kl.textContent=`Осталось ${fmtInt(KCAL_GOAL-k)} ккал до нормы`;kl.className='muted';}
-  else if(k===KCAL_GOAL){kl.textContent='Норма закрыта ровно в цель 🎯';kl.className='ok';}
-  else{kl.textContent=`Профицит +${fmtInt(k-KCAL_GOAL)} ккал — растём! 📈`;kl.className='ok';}
-  if(p<PROT_GOAL){pl.textContent=`Осталось ${fmtG(PROT_GOAL-p)} г белка`;pl.className='muted';}
-  else{pl.textContent='Белок закрыт — мышцы скажут спасибо 💪';pl.className='ok';}
-  $('#foodCount').textContent=`${list.length} ${plural(list.length,'запись','записи','записей')}`;
-  const el=$('#foodList');
-  if(!list.length){
-    el.innerHTML=`<div class="empty"><div class="empty-ico">🍽️</div>Пока пусто. Добавь первый приём пищи<br>или тапни быстрый продукт выше.</div>`;
+function renderFood() {
+  const list = todayFoods();
+  const k = list.reduce((s, f) => s + f.kcal, 0), p = list.reduce((s, f) => s + f.protein, 0);
+  $('#foodDate').textContent = fmtDM(todayKey());
+  countUp($('#kcalNow'), k, v => fmtInt(v));
+  countUp($('#pNow'), p, v => fmtG(v));
+  $('#kcalFill').style.width = clamp(k/KCAL_GOAL*100, 0, 100) + '%';
+  $('#pFill').style.width = clamp(p/PROT_GOAL*100, 0, 100) + '%';
+  $('#kcalBar').classList.toggle('goal-met', k >= KCAL_GOAL);
+  $('#pBar').classList.toggle('goal-met', p >= PROT_GOAL);
+  $('#kcalPct').textContent = Math.round(k/KCAL_GOAL*100) + '%';
+  $('#pPct').textContent = Math.round(p/PROT_GOAL*100) + '%';
+  const kl = $('#kcalLeft'), pl = $('#pLeft');
+  if (k < KCAL_GOAL) { kl.textContent = `Осталось ${fmtInt(KCAL_GOAL-k)} ккал до нормы`; kl.className = 'muted'; }
+  else if (k === KCAL_GOAL) { kl.textContent = 'Норма закрыта ровно в цель 🎯'; kl.className = 'ok'; }
+  else { kl.textContent = `Профицит +${fmtInt(k-KCAL_GOAL)} ккал — растём! 📈`; kl.className = 'ok'; }
+  if (p < PROT_GOAL) { pl.textContent = `Осталось ${fmtG(PROT_GOAL-p)} г белка`; pl.className = 'muted'; }
+  else { pl.textContent = 'Белок закрыт — мышцы скажут спасибо 💪'; pl.className = 'ok'; }
+  $('#foodCount').textContent = `${list.length} ${plural(list.length,'запись','записи','записей')}`;
+  const el = $('#foodList');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-ico">🍽️</div>Пока пусто. Добавь первый приём пищи<br>или тапни быстрый продукт выше.</div>`;
     return;
   }
-  el.innerHTML=[...list].sort((a,b)=>b.ts-a.ts).map(f=>
+  el.innerHTML = [...list].sort((a, b) => b.ts - a.ts).map(f =>
     `<div class="food-item">
       <span class="fi-time num">${fmtTime(f.ts)}</span>
       <div class="fi-main"><div class="fi-name">${esc(f.name)}</div>
@@ -1008,110 +1085,112 @@ function renderFood(){
 }
 
 /* ================= РЕНДЕР: ВЕС + ГРАФИК ================= */
-function smoothPath(pts){
-  if(pts.length<2)return '';
-  if(pts.length===2)return `M${pts[0][0]} ${pts[0][1]} L${pts[1][0]} ${pts[1][1]}`;
-  let d=`M${pts[0][0]} ${pts[0][1]}`;
-  for(let i=0;i<pts.length-1;i++){
-    const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
-    const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6];
-    const c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
-    d+=` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0]} ${p2[1]}`;
+function smoothPath(pts) {
+  if (pts.length < 2) return '';
+  if (pts.length === 2) return `M${pts[0][0]} ${pts[0][1]} L${pts[1][0]} ${pts[1][1]}`;
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0,i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1, i+2)];
+    const c1 = [p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6];
+    const c2 = [p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6];
+    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0]} ${p2[1]}`;
   }
   return d;
 }
-function chartSVG(){
-  const all=sortedWeights().slice(-12);
-  const W=440,H=200,L=34,R=56,T=18,B=30;
-  if(!all.length)return `<div class="empty"><div class="empty-ico">📈</div>Добавь первый замер — график оживёт.</div>`;
-  const vals=all.map(w=>w.value);
-  const yMin=Math.min(START_W,...vals)-1,yMax=Math.max(GOAL_W,...vals)+1;
-  const n=all.length;
-  const x=i=>n===1?(L+W-R)/2:L+i*(W-L-R)/(n-1);
-  const y=v=>T+(yMax-v)*(H-T-B)/(yMax-yMin);
-  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График веса: от ${fmtW(vals[0])} кг, цель ${GOAL_W} кг">`;
-  s+=`<defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58a6ff" stop-opacity=".3"/><stop offset="1" stop-color="#58a6ff" stop-opacity="0"/></linearGradient></defs>`;
-  for(let i=0;i<=3;i++){
-    const v=yMin+(yMax-yMin)*i/3,yy=y(v);
-    s+=`<line class="ch-grid" x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}"/><text class="ch-lbl" x="${L-6}" y="${yy+3}" text-anchor="end">${Math.round(v)}</text>`;
+function chartSVG() {
+  const all = sortedWeights().slice(-12);
+  const W = 440, H = 200, L = 34, R = 56, T = 18, B = 30;
+  if (!all.length) return `<div class="empty"><div class="empty-ico">📈</div>Добавь первый замер — график оживёт.</div>`;
+  const vals = all.map(w => w.value);
+  const yMin = Math.min(START_W, ...vals) - 1, yMax = Math.max(GOAL_W, ...vals) + 1;
+  const n = all.length;
+  const x = i => n === 1 ? (L+W-R)/2 : L + i*(W-L-R)/(n-1);
+  const y = v => T + (yMax-v)*(H-T-B)/(yMax-yMin);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График веса: от ${fmtW(vals[0])} кг, цель ${GOAL_W} кг">`;
+  s += `<defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58a6ff" stop-opacity=".3"/><stop offset="1" stop-color="#58a6ff" stop-opacity="0"/></linearGradient></defs>`;
+  for (let i = 0; i <= 3; i++) {
+    const v = yMin + (yMax-yMin)*i/3, yy = y(v);
+    s += `<line class="ch-grid" x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}"/><text class="ch-lbl" x="${L-6}" y="${yy+3}" text-anchor="end">${Math.round(v)}</text>`;
   }
-  s+=`<line class="ch-start" x1="${L}" y1="${y(START_W)}" x2="${W-R}" y2="${y(START_W)}"/><text class="ch-lbl" x="${W-R+6}" y="${y(START_W)+3}">38 старт</text>`;
-  s+=`<line class="ch-goal" x1="${L}" y1="${y(GOAL_W)}" x2="${W-R}" y2="${y(GOAL_W)}"/><text class="ch-lbl" x="${W-R+6}" y="${y(GOAL_W)+3}" fill="#3fb950" font-weight="800">45 цель</text>`;
-  const pts=all.map((w,i)=>[+x(i).toFixed(1),+y(w.value).toFixed(1)]);
-  if(n>1){
-    const line=smoothPath(pts);
-    s+=`<path class="ch-area" fill="url(#areaG)" d="${line} L${pts[n-1][0]} ${H-B} L${pts[0][0]} ${H-B} Z"/>`;
-    s+=`<path class="ch-line draw" pathLength="1" d="${line}"/>`;
+  s += `<line class="ch-start" x1="${L}" y1="${y(START_W)}" x2="${W-R}" y2="${y(START_W)}"/><text class="ch-lbl" x="${W-R+6}" y="${y(START_W)+3}">38 старт</text>`;
+  s += `<line class="ch-goal" x1="${L}" y1="${y(GOAL_W)}" x2="${W-R}" y2="${y(GOAL_W)}"/><text class="ch-lbl" x="${W-R+6}" y="${y(GOAL_W)+3}" fill="#3fb950" font-weight="800">45 цель</text>`;
+  const pts = all.map((w, i) => [+x(i).toFixed(1), +y(w.value).toFixed(1)]);
+  if (n > 1) {
+    const line = smoothPath(pts);
+    s += `<path class="ch-area" fill="url(#areaG)" d="${line} L${pts[n-1][0]} ${H-B} L${pts[0][0]} ${H-B} Z"/>`;
+    s += `<path class="ch-line draw" pathLength="1" d="${line}"/>`;
   }
-  pts.forEach((p,i)=>{
-    const last=i===n-1;
-    if(last)s+=`<circle class="ch-pulse" cx="${p[0]}" cy="${p[1]}" r="6"/>`;
-    s+=`<circle class="${last?'ch-pt-last':'ch-pt'}" cx="${p[0]}" cy="${p[1]}" r="${last?5:3.5}"/>`;
-    s+=`<text class="ch-val" x="${p[0]}" y="${p[1]-9}" text-anchor="middle">${fmtW(all[i].value)}</text>`;
+  pts.forEach((p, i) => {
+    const last = i === n-1;
+    if (last) s += `<circle class="ch-pulse" cx="${p[0]}" cy="${p[1]}" r="6"/>`;
+    s += `<circle class="${last?'ch-pt-last':'ch-pt'}" cx="${p[0]}" cy="${p[1]}" r="${last?5:3.5}"/>`;
+    s += `<text class="ch-val" x="${p[0]}" y="${p[1]-9}" text-anchor="middle">${fmtW(all[i].value)}</text>`;
   });
-  const dl=(i,anchor)=>`<text class="ch-lbl" x="${x(i)}" y="${H-8}" text-anchor="${anchor}">${fmtShort(all[i].dateKey)}</text>`;
-  s+=dl(0,n===1?'middle':'start');
-  if(n>2)s+=dl(Math.floor((n-1)/2),'middle');
-  if(n>1)s+=dl(n-1,'end');
-  s+='</svg>';
+  const dl = (i, anchor) => `<text class="ch-lbl" x="${x(i)}" y="${H-8}" text-anchor="${anchor}">${fmtShort(all[i].dateKey)}</text>`;
+  s += dl(0, n===1?'middle':'start');
+  if (n > 2) s += dl(Math.floor((n-1)/2), 'middle');
+  if (n > 1) s += dl(n-1, 'end');
+  s += '</svg>';
   return s;
 }
-function renderWeight(){
-  const all=sortedWeights(),cur=all.length?all[all.length-1].value:START_W;
-  countUp($('#wNow'),cur,v=>fmtW(v));
-  const pct=clamp((cur-START_W)/(GOAL_W-START_W)*100,0,100);
-  $('#wFill').style.width=pct+'%';
-  $('#wBar').classList.toggle('goal-met',cur>=GOAL_W);
-  const wl=$('#wLeft');
-  if(cur>=GOAL_W){wl.textContent='Цель достигнута! 🏆 Ты машина!';wl.className='ok';}
-  else{wl.textContent=`До цели ${fmtW(GOAL_W-cur)} кг · здоровый темп +0,2–0,4 кг/нед`;wl.className='muted';}
-  const dStart=cur-START_W;
-  $('#wStartDelta').textContent=(dStart>=0?'+':'−')+fmtW(Math.abs(dStart))+' кг с старта';
-  $('#weightChart').innerHTML=chartSVG();
-  $('#weightCount').textContent=`${all.length} ${plural(all.length,'замер','замера','замеров')}`;
-  const el=$('#weightList');
-  if(!all.length){el.innerHTML=`<div class="empty"><div class="empty-ico">⚖️</div>Замеров пока нет. Взвесься утром натощак и запиши результат.</div>`;return;}
-  const desc=[...all].reverse().slice(0,10);
-  el.innerHTML=desc.map(w=>{
-    const idx=all.findIndex(x=>x.id===w.id);
-    const prev=idx>0?all[idx-1]:null;
+function renderWeight() {
+  const all = sortedWeights(), cur = all.length ? all[all.length-1].value : START_W;
+  countUp($('#wNow'), cur, v => fmtW(v));
+  const pct = clamp((cur-START_W)/(GOAL_W-START_W)*100, 0, 100);
+  $('#wFill').style.width = pct + '%';
+  $('#wBar').classList.toggle('goal-met', cur >= GOAL_W);
+  const wl = $('#wLeft');
+  if (cur >= GOAL_W) { wl.textContent = 'Цель достигнута! 🏆 Ты машина!'; wl.className = 'ok'; }
+  else { wl.textContent = `До цели ${fmtW(GOAL_W-cur)} кг · здоровый темп +0,2–0,4 кг/нед`; wl.className = 'muted'; }
+  const dStart = cur - START_W;
+  $('#wStartDelta').textContent = (dStart >= 0 ? '+' : '−') + fmtW(Math.abs(dStart)) + ' кг с старта';
+  $('#weightChart').innerHTML = chartSVG();
+  $('#weightCount').textContent = `${all.length} ${plural(all.length,'замер','замера','замеров')}`;
+  const el = $('#weightList');
+  if (!all.length) { el.innerHTML = `<div class="empty"><div class="empty-ico">⚖️</div>Замеров пока нет. Взвесься утром натощак и запиши результат.</div>`; return; }
+  const desc = [...all].reverse().slice(0, 10);
+  el.innerHTML = desc.map(w => {
+    const idx = all.findIndex(x => x.id === w.id);
+    const prev = idx > 0 ? all[idx-1] : null;
     let chip;
-    if(!prev)chip=`<span class="delta flat">старт</span>`;
-    else{const d=w.value-prev.value;
-      chip=d>0?`<span class="delta up">▲ +${fmtW(d)}</span>`:d<0?`<span class="delta down">▼ −${fmtW(Math.abs(d))}</span>`:`<span class="delta flat">• 0,0</span>`;}
-    const tk=todayKey(),yk=dkey(addDays(new Date(),-1));
-    const rel=w.dateKey===tk?'Сегодня':w.dateKey===yk?'Вчера':fmtDM(w.dateKey);
+    if (!prev) chip = `<span class="delta flat">старт</span>`;
+    else {
+      const d = w.value - prev.value;
+      chip = d > 0 ? `<span class="delta up">▲ +${fmtW(d)}</span>` : d < 0 ? `<span class="delta down">▼ −${fmtW(Math.abs(d))}</span>` : `<span class="delta flat">• 0,0</span>`;
+    }
+    const tk = todayKey(), yk = dkey(addDays(new Date(), -1));
+    const rel = w.dateKey === tk ? 'Сегодня' : w.dateKey === yk ? 'Вчера' : fmtDM(w.dateKey);
     return `<div class="w-item">
       <div class="w-date"><b>${rel}</b><span>${weekday(w.dateKey)}</span></div>
       ${chip}
       <span class="w-val num">${fmtW(w.value)} кг</span>
       <button class="icon-btn danger" data-action="weight-del" data-id="${w.id}" aria-label="Удалить замер">${ICON.trash}</button>
     </div>`;
-  }).join('')+(all.length>10?`<p class="muted sm" style="text-align:center;padding-top:8px">Показаны последние 10 из ${all.length}</p>`:'');
+  }).join('') + (all.length > 10 ? `<p class="muted sm" style="text-align:center;padding-top:8px">Показаны последние 10 из ${all.length}</p>` : '');
 }
 
 /* ================= РЕНДЕР: ПРОФИЛЬ ================= */
-function renderProfile(){
-  const cur=latestWeight();
-  const maxW=Math.max(START_W,...state.weights.map(w=>w.value));
-  const byDay={};
-  state.foods.forEach(f=>{const d=byDay[f.dateKey]||(byDay[f.dateKey]={k:0,p:0});d.k+=f.kcal;d.p+=f.protein;});
-  const daysK=Object.values(byDay).filter(d=>d.k>=KCAL_GOAL).length;
-  const anyP=Object.values(byDay).some(d=>d.p>=PROT_GOAL);
-  const wn=state.workouts.length;
-  const badges=[
-    {e:'🎬',t:'Дебют',d:'Первая тренировка',ok:wn>=1},
-    {e:'🔥',t:'Ритм',d:`5 тренировок (${Math.min(wn,5)}/5)`,ok:wn>=5},
-    {e:'🍽️',t:'Полный бак',d:'2800 ккал за день',ok:daysK>=1},
-    {e:'💪',t:'Белковый день',d:'80 г белка за день',ok:anyP},
-    {e:'⚖️',t:'Первый кг',d:'Вес 39 кг',ok:maxW>=39},
-    {e:'🏆',t:'Цель!',d:'Вес 45 кг',ok:maxW>=GOAL_W}
+function renderProfile() {
+  const cur = latestWeight();
+  const maxW = Math.max(START_W, ...state.weights.map(w => w.value));
+  const byDay = {};
+  state.foods.forEach(f => { const d = byDay[f.dateKey] || (byDay[f.dateKey] = {k:0, p:0}); d.k += f.kcal; d.p += f.protein; });
+  const daysK = Object.values(byDay).filter(d => d.k >= KCAL_GOAL).length;
+  const anyP = Object.values(byDay).some(d => d.p >= PROT_GOAL);
+  const wn = state.workouts.length;
+  const badges = [
+    {e:'🎬', t:'Дебют', d:'Первая тренировка', ok: wn >= 1},
+    {e:'🔥', t:'Ритм', d:`5 тренировок (${Math.min(wn,5)}/5)`, ok: wn >= 5},
+    {e:'🍽️', t:'Полный бак', d:'2800 ккал за день', ok: daysK >= 1},
+    {e:'💪', t:'Белковый день', d:'80 г белка за день', ok: anyP},
+    {e:'⚖️', t:'Первый кг', d:'Вес 39 кг', ok: maxW >= 39},
+    {e:'🏆', t:'Цель!', d:'Вес 45 кг', ok: maxW >= GOAL_W}
   ];
-  $('#profileBody').innerHTML=`
+  $('#profileBody').innerHTML = `
   <div class="card hero-card">
     <div class="p-head">
       <div class="avatar">💪</div>
-      <div><div class="p-name">Атлет · набор массы</div><div class="muted sm">Путь ${START_W} → ${GOAL_W} кг · осталось ${fmtW(Math.max(0,GOAL_W-cur))} кг</div></div>
+      <div><div class="p-name">Атлет · набор массы</div><div class="muted sm">Путь ${START_W} → ${GOAL_W} кг · осталось ${fmtW(Math.max(0, GOAL_W-cur))} кг</div></div>
     </div>
     <div class="info-list">
       <div class="info-row"><span class="ii">🎂</span><span class="il">Возраст</span><span class="iv">13 лет</span></div>
@@ -1134,8 +1213,8 @@ function renderProfile(){
     </div>
   </div>
   <div class="card">
-    <div class="card-head"><h3>Достижения</h3><span class="chip chip-amber">${badges.filter(b=>b.ok).length}/${badges.length}</span></div>
-    <div class="badges">${badges.map(b=>`<div class="badge ${b.ok?'unlocked':'locked'}"><span class="be">${b.ok?b.e:'🔒'}</span><span class="bt">${b.t}</span><span class="bd">${b.d}</span></div>`).join('')}</div>
+    <div class="card-head"><h3>Достижения</h3><span class="chip chip-amber">${badges.filter(b => b.ok).length}/${badges.length}</span></div>
+    <div class="badges">${badges.map(b => `<div class="badge ${b.ok?'unlocked':'locked'}"><span class="be">${b.ok?b.e:'🔒'}</span><span class="bt">${b.t}</span><span class="bd">${b.d}</span></div>`).join('')}</div>
   </div>
   <div class="card">
     <div class="card-head"><h3>Советы для набора массы</h3></div>
@@ -1155,312 +1234,301 @@ function renderProfile(){
 }
 
 /* ================= ОБЩИЙ РЕНДЕР ================= */
-function renderHeader(){
-  $('#hDate').textContent=fmtFull();
-  const on=state.sound;
-  $('#icoOn').classList.toggle('hidden',!on);
-  $('#icoOff').classList.toggle('hidden',on);
-  const b=$('#sndBtn');
-  b.classList.toggle('off',!on);
-  b.setAttribute('aria-pressed',String(on));
-  b.setAttribute('aria-label',on?'Выключить звук':'Включить звук');
-}
-function renderNav(){
-  $('#navDotW').classList.toggle('hidden',!(isTrainingDay()&&!completedToday()));
-}
-function renderAll(){renderHeader();renderNav();renderWorkout();renderFood();renderWeight();renderProfile();}
-
-/* ================= ДЕЙСТВИЯ: ТРЕНИРОВКА ================= */
-function markRound(i){
-  const t=state.today;
-  if(completedToday())return;
-  if(!(isTrainingDay()||t.extra))return;
-  if(i!==t.roundsDone)return;
-  t.roundsDone=i+1;t.times.push(Date.now());
-  vibrate(20);
-  if(t.roundsDone>=3){completeWorkout();}
-  else{
-    SFX.round();
-    rest={endAt:Date.now()+60000,dur:60000};
-    toast('✅',`Круг ${i+1} готов! Отдых 60 секунд 😮‍💨`);
-  }
-  save();renderAll();
-}
-function completeWorkout(){
-  const t=state.today;
-  const entry={id:uid(),dateKey:todayKey(),ts:Date.now(),type:t.type,num:t.num,rounds:3,extra:!!t.extra};
-  state.workouts.push(entry);
-  stopRest();
-  plank.running=false;plank.done=false;plank.left=plank.dur*1000;
-  SFX.win();vibrate([40,60,40]);confetti();
-  toast('🎉','Тренировка завершена! 3 из 3 кругов 💪',{label:'Отменить',cb:()=>undoComplete(entry.id)});
-}
-function undoComplete(id){
-  state.workouts=state.workouts.filter(w=>w.id!==id);
-  if(state.today.dateKey===todayKey()){state.today.roundsDone=2;state.today.times=state.today.times.slice(0,2);}
-  save();renderAll();
-  toast('↩️','Завершение отменено — остался один круг');
-}
-function undoRound(){
-  const t=state.today;
-  if(completedToday()||t.roundsDone===0||t.roundsDone>=3)return;
-  t.roundsDone--;t.times.pop();stopRest();
-  SFX.del();save();renderAll();
-  toast('↩️','Последний круг отменён');
-}
-function startExtra(){state.today.extra=true;SFX.tap();save();renderAll();toast('💥','Тренировка вне графика — засчитаем!');}
-function cancelExtra(){state.today.extra=false;state.today.roundsDone=0;state.today.times=[];stopRest();save();renderAll();}
-
-/* ================= ДЕЙСТВИЯ: ПИТАНИЕ ================= */
-let editingId=null;
-function setFormErr(input,errEl,msg){
-  input.classList.remove('invalid');void input.offsetWidth;input.classList.add('invalid');
-  errEl.textContent=msg;SFX.err();input.focus();
-}
-function enterEdit(id){
-  const f=todayFoods().find(x=>x.id===id);if(!f)return;
-  editingId=id;
-  $('#fName').value=f.name;$('#fKcal').value=f.kcal;$('#fProt').value=fmtG(f.protein);
-  $('#foodFormTitle').textContent='Редактировать запись';
-  $('#foodSubmitLbl').textContent='Сохранить';
-  $('#foodCancel').classList.remove('hidden');
-  $('#foodForm').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
-  $('#fName').focus();
-}
-function exitEdit(){
-  editingId=null;
-  $('#foodForm').reset();
-  $('#foodFormTitle').textContent='Добавить приём пищи';
-  $('#foodSubmitLbl').textContent='Добавить';
-  $('#foodCancel').classList.add('hidden');
-  $('#fErr').textContent='';
-  ['#fName','#fKcal','#fProt'].forEach(s=>$(s).classList.remove('invalid'));
-}
-function addFoodEntry(name,kcal,protein){
-  const before=todayFoods().reduce((s,f)=>({k:s.k+f.kcal,p:s.p+f.protein}),{k:0,p:0});
-  const entry={id:uid(),dateKey:todayKey(),ts:Date.now(),name,kcal:Math.round(kcal),protein:Math.round(protein*10)/10};
-  state.foods.push(entry);
-  const k=before.k+entry.kcal,p=before.p+entry.protein;
-  SFX.add();vibrate(15);
-  if(before.k<KCAL_GOAL&&k>=KCAL_GOAL&&before.p<PROT_GOAL&&p>=PROT_GOAL){SFX.round();toast('🏆','Калории и белок закрыты! День чемпиона!');}
-  else if(before.k<KCAL_GOAL&&k>=KCAL_GOAL){SFX.round();toast('🎯',`Норма калорий закрыта: ${fmtInt(k)} ккал!`);}
-  else if(before.p<PROT_GOAL&&p>=PROT_GOAL){SFX.round();toast('💪',`Норма белка закрыта: ${fmtG(p)} г!`);}
-  else toast('🍽️',`Добавлено: ${esc(name)} · +${fmtInt(entry.kcal)} ккал`,{label:'Отменить',cb:()=>{state.foods=state.foods.filter(f=>f.id!==entry.id);save();renderAll();}});
-  save();renderAll();
-}
-function deleteFood(id){
-  const idx=state.foods.findIndex(f=>f.id===id);if(idx<0)return;
-  const [f]=state.foods.splice(idx,1);
-  if(editingId===id)exitEdit();
-  SFX.del();save();renderAll();
-  toast('🗑️',`Удалено: ${esc(f.name)}`,{label:'Вернуть',cb:()=>{state.foods.splice(Math.min(idx,state.foods.length),0,f);save();renderAll();}});
-}
-
-/* ================= ДЕЙСТВИЯ: ВЕС ================= */
-function recordWeight(v){
-  const tk=todayKey();
-  const prevMax=Math.max(START_W,...state.weights.map(w=>w.value));
-  const ex=state.weights.find(w=>w.dateKey===tk);
-  if(ex){ex.value=v;ex.ts=Date.now();toast('⚖️',`Замер за сегодня обновлён: ${fmtW(v)} кг`);}
-  else{state.weights.push({id:uid(),dateKey:tk,ts:Date.now(),value:v});toast('⚖️',`Записано: ${fmtW(v)} кг`);}
-  SFX.add();vibrate(15);
-  if(prevMax<GOAL_W&&v>=GOAL_W){SFX.win();confetti();toast('🏆','ЦЕЛЬ 45 кг ДОСТИГНУТА! Невероятная работа!');}
-  save();renderAll();
-}
-function deleteWeight(id){
-  const idx=state.weights.findIndex(w=>w.id===id);if(idx<0)return;
-  const [w]=state.weights.splice(idx,1);
-  SFX.del();save();renderAll();
-  toast('🗑️',`Замер ${fmtW(w.value)} кг удалён`,{label:'Вернуть',cb:()=>{state.weights.splice(Math.min(idx,state.weights.length),0,w);save();renderAll();}});
-}
-
-/* ================= ПРОЧЕЕ ================= */
-function toggleSound(){
-  state.sound=!state.sound;save();renderHeader();
-  if(state.sound)SFX.tap();
-  toast(state.sound?'🔊':'🔇',state.sound?'Звук включён':'Звук выключен');
-}
-function exportData(){
-  try{
-    const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');a.href=url;a.download='massa45-export.json';
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1500);
-    SFX.add();toast('📦','Файл с данными сохранён');
-  }catch(e){toast('⚠️','Не удалось выгрузить файл');}
-}
-function resetAll(){
-  confirmDialog({
-    title:'Сбросить все данные?',
-    text:'Будут удалены все замеры веса, записи питания и история тренировок. Это действие нельзя отменить.',
-    ok:'Да, сбросить'
-  }).then(yes=>{
-    if(!yes)return;
-    try{localStorage.removeItem(KEY);}catch(e){}
-    state=fresh(false);editingId=null;rest=null;plank.key='';
-    exitEdit();initSession();save();renderAll();
-    SFX.del();
-    toast('🌱','Все данные сброшены. Начинаем с чистого листа!');
-  });
+function renderHeader() {
+  $('#hDate').textContent = fmtFull();
+  const on = state.sound;
+  $('#icoOn').classList.toggle('hidden', !on);
+  $('#icoOff').classList.toggle('hidden', on);
+  const b = $('#sndBtn');
+  b.classList.toggle('off', !on);
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Выключить звук' : 'Включить звук');
+  const dot = $('#navDotW');
+  if (dot) dot.classList.toggle('hidden', !(isTrainingDay() && !completedToday()));
 }
 
 /* ================= ВКЛАДКИ ================= */
-const TABS=['workout','food','weight','profile'];
-let curTab='workout';
-const scrollPos={};
-function setTab(name){
-  if(!TABS.includes(name))name='workout';
-  if(name===curTab){$('#main').scrollTo({top:0,behavior:reduced?'auto':'smooth'});return;}
-  scrollPos[curTab]=$('#main').scrollTop;
-  curTab=name;
-  TABS.forEach(t=>{
-    const sec=$('#tab-'+t),btn=$('#nav-'+t);
-    const on=t===name;
-    sec.classList.toggle('active',on);
-    sec.setAttribute('aria-hidden',String(!on));
-    btn.classList.toggle('active',on);
-    btn.setAttribute('aria-selected',String(on));
+let curTab = 'workout';
+function switchTab(name) {
+  curTab = name;
+  $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
+  $$('.nav-btn').forEach(b => {
+    const on = b.dataset.tab === name;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
   });
-  renderAll();
-  $('#main').scrollTop=scrollPos[name]||0;
-  try{history.replaceState(null,'','#'+name);}catch(e){}
+  $('#main').scrollTop = 0;
+  if (name === 'workout') renderWorkout();
+  else if (name === 'food') renderFood();
+  else if (name === 'weight') renderWeight();
+  else renderProfile();
 }
 
-/* ================= ТИКЕР (один на всё приложение) ================= */
-setInterval(()=>{
-  // смена суток
-  if(state.today&&state.today.dateKey!==todayKey()){
-    stopRest();initSession();save();renderAll();
-  }
-  // отдых
-  if(rest){
-    if(Date.now()>=rest.endAt){
-      rest=null;SFX.beep();
-      toast('🔥','Отдых окончен — следующий круг ждёт!');
-      renderWorkout();
-    }else tickRestDom();
-  }
-  // планка
-  if(plank.running){
-    plank.left=Math.max(0,plank.endAt-Date.now());
-    if(plank.left<=0){
-      plank.running=false;plank.done=true;
-      const tex=timedEx(typeOf(state.today.type));
-      SFX.timer();vibrate(60);
-      toast('⏱️',`${tex.n} ${tex.v} сек — выполнено! 💪`);
-      renderWorkout();
-    }else updatePlankDom();
-  }
-},250);
-
-/* ================= СОБЫТИЯ ================= */
-document.addEventListener('click',e=>{
-  const btn=e.target.closest('[data-action]');
-  if(!btn||btn.disabled)return;
-  const a=btn.dataset.action;
-  switch(a){
-    case 'tab':setTab(btn.dataset.tab);break;
-    case 'sound':toggleSound();break;
-    case 'round':markRound(+btn.dataset.i);break;
-    case 'undo-round':undoRound();break;
-    case 'skip-rest':stopRest();SFX.tap();renderWorkout();break;
-    case 'plank-toggle':plankToggle();break;
-    case 'plank-reset':plankReset();SFX.tap();break;
-    case 'start-extra':startExtra();break;
-    case 'cancel-extra':cancelExtra();break;
-    case 'chip':{const q=QUICK[+btn.dataset.i];if(q)addFoodEntry(q.e+' '+q.n,q.k,q.p);break;}
-    case 'food-edit':enterEdit(btn.dataset.id);break;
-    case 'food-del':deleteFood(btn.dataset.id);break;
-    case 'food-cancel-edit':exitEdit();break;
-    case 'wstep':{
-      const inp=$('#wWeight');const cur=parseNum(inp.value);
-      const base=isFinite(cur)?cur:latestWeight();
-      inp.value=fmtW(Math.round(clamp(base+parseFloat(btn.dataset.d),20,200)*10)/10);
-      inp.classList.remove('invalid');$('#wErr').textContent='';
-      break;}
-    case 'weight-del':deleteWeight(btn.dataset.id);break;
-    case 'reset-all':resetAll();break;
-    case 'export':exportData();break;
-    case 'modal-ok':closeModal(true);break;
-    case 'modal-cancel':closeModal(false);break;
-    case 'toast-action':{const cb=toastCb;hideToast();if(cb)cb();break;}
-    case 'toast-close':hideToast();break;
-  }
-});
-document.addEventListener('input',e=>{
-  if(e.target.matches('input')){
-    e.target.classList.remove('invalid');
-    const f=e.target.closest('form');
-    if(f){const err=f.querySelector('.err');if(err)err.textContent='';}
-  }
-});
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&modalResolve){closeModal(false);return;}
-  if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.closest('#nav')){
-    const i=TABS.indexOf(curTab);
-    const n=(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length;
-    setTab(TABS[n]);$('#nav-'+TABS[n]).focus();
-  }
-});
-$('#foodForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const name=$('#fName').value.trim();
-  const k=parseNum($('#fKcal').value);
-  const pRaw=$('#fProt').value.trim();
-  const p=pRaw===''?0:parseNum(pRaw);
-  if(!name)return setFormErr($('#fName'),$('#fErr'),'Введи название продукта или блюда');
-  if(!isFinite(k)||k<=0||k>5000)return setFormErr($('#fKcal'),$('#fErr'),'Калории: число от 1 до 5000');
-  if(!isFinite(p)||p<0||p>300)return setFormErr($('#fProt'),$('#fErr'),'Белок: число от 0 до 300 г');
-  $('#fErr').textContent='';
-  if(editingId){
-    const f=state.foods.find(x=>x.id===editingId);
-    if(f){f.name=name;f.kcal=Math.round(k);f.protein=Math.round(p*10)/10;}
-    exitEdit();SFX.add();save();renderAll();
-    toast('✏️','Запись обновлена');
-  }else{
-    addFoodEntry(name,k,p);
-    $('#foodForm').reset();$('#fName').focus();
-  }
-});
-$('#weightForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const v=parseNum($('#wWeight').value);
-  if(!isFinite(v)||v<20||v>200)return setFormErr($('#wWeight'),$('#wErr'),'Введи вес числом от 20 до 200 кг');
-  $('#wErr').textContent='';
-  recordWeight(Math.round(v*10)/10);
-  $('#wWeight').value='';
-});
-
-/* ================= СТАРТ ================= */
-(function init(){
-  // быстрые продукты
-  $('#quickChips').innerHTML=QUICK.map((q,i)=>
-    `<button type="button" class="q-chip" data-action="chip" data-i="${i}"><span class="q-name">${q.e} ${q.n}</span><span class="q-kcal num">+${q.k} ккал · ${q.p} г белка</span></button>`).join('');
-  initSession();
-  const hash=location.hash.slice(1);
-  const startTab=TABS.includes(hash)?hash:'workout';
-  curTab=startTab;
-  TABS.forEach(t=>{
-    const on=t===startTab;
-    $('#tab-'+t).classList.toggle('active',on);
-    $('#tab-'+t).setAttribute('aria-hidden',String(!on));
-    $('#nav-'+t).classList.toggle('active',on);
-    $('#nav-'+t).setAttribute('aria-selected',String(on));
+/* ================= ПИТАНИЕ: ЛОГИКА ================= */
+let foodEditId = null;
+function resetFoodForm() {
+  foodEditId = null;
+  $('#foodForm').reset();
+  $('#fErr').textContent = '';
+  $('#foodFormTitle').textContent = 'Добавить приём пищи';
+  $('#foodSubmitLbl').textContent = 'Добавить';
+  $('#foodCancel').classList.add('hidden');
+  $('#fName').classList.remove('invalid');
+  $('#fKcal').classList.remove('invalid');
+  $('#fProt').classList.remove('invalid');
+}
+function addFoodItem(name, kcal, protein) {
+  state.foods.push({
+    id: uid(), dateKey: todayKey(), ts: Date.now(),
+    name, kcal: Math.round(kcal), protein: Math.round(protein*10)/10
   });
-  renderAll();
-  save();
-  // приветствие раз в день
-  if(state.greetKey!==todayKey()){
-    state.greetKey=todayKey();save();
-    setTimeout(()=>{
-      if(isTrainingDay()&&!completedToday())
-        toast('👋',`Сегодня тренировочный день — ${typeOf(state.today.type).name} ждёт! 🔥`);
-      else if(!completedToday())
-        toast('👋','Сегодня день отдыха. Не забудь про 2800 ккал 🍽️');
-    },900);
+  save(); SFX.add(); vibrate(20);
+  renderFood();
+  const list = todayFoods(), k = list.reduce((s, f) => s + f.kcal, 0), p = list.reduce((s, f) => s + f.protein, 0);
+  if (k >= KCAL_GOAL && p >= PROT_GOAL) { SFX.win(); confetti(); }
+}
+function submitFood() {
+  const name = $('#fName').value.trim();
+  const kcal = parseNum($('#fKcal').value);
+  const prot = parseNum($('#fProt').value);
+  const err = $('#fErr');
+  const bad = (el, cond) => { el.classList.toggle('invalid', cond); return cond; };
+  let e = '';
+  if (bad($('#fName'), !name)) e = 'Введи название блюда';
+  else if (bad($('#fKcal'), !(kcal > 0 && kcal <= 6000))) e = 'Калории — число от 1 до 6000';
+  else if (bad($('#fProt'), !(prot >= 0 && prot <= 300))) e = 'Белок — число от 0 до 300';
+  err.textContent = e;
+  if (e) { SFX.err(); vibrate(60); return; }
+  if (foodEditId) {
+    const f = state.foods.find(x => x.id === foodEditId);
+    if (f) { f.name = name; f.kcal = Math.round(kcal); f.protein = Math.round(prot*10)/10; save(); toast('✏️', 'Запись обновлена'); }
+    resetFoodForm();
+  } else {
+    addFoodItem(name, kcal, prot);
   }
-})();
+  resetFoodForm();
+  renderFood();
+}
+
+/* ================= ВЕС: ЛОГИКА ================= */
+function submitWeight() {
+  const v = parseNum($('#wWeight').value);
+  const err = $('#wErr'), inp = $('#wWeight');
+  inp.classList.remove('invalid');
+  if (!(v >= 25 && v <= 150)) { inp.classList.add('invalid'); err.textContent = 'Введи вес от 25 до 150 кг'; SFX.err(); vibrate(60); return; }
+  err.textContent = '';
+  const val = Math.round(v*10)/10, tk = todayKey();
+  const exist = state.weights.find(w => w.dateKey === tk);
+  if (exist) exist.value = val;
+  else state.weights.push({ id: uid(), dateKey: tk, ts: Date.now(), value: val });
+  save(); SFX.add(); vibrate(20);
+  $('#wWeight').value = '';
+  renderWeight();
+  const cur = latestWeight();
+  if (cur >= GOAL_W) { SFX.win(); confetti(); toast('🏆', 'Цель достигнута: ' + fmtW(cur) + ' кг!'); }
+  else toast('⚖️', 'Записано: ' + fmtW(val) + ' кг');
+}
+
+/* ================= ТРЕНИРОВКА: ЛОГИКА ================= */
+function markRound() {
+  const t = state.today;
+  if (t.roundsDone >= 3 || completedToday()) return;
+  t.times.push(Date.now());
+  t.roundsDone++;
+  save();
+  if (t.roundsDone >= 3) { finishWorkout(); return; }
+  SFX.round(); vibrate(30);
+  rest = { dur: 60000, endAt: Date.now() + 60000 };
+  renderWorkout();
+}
+function undoRound() {
+  const t = state.today;
+  if (!t.roundsDone) return;
+  t.roundsDone--; t.times.pop(); save(); SFX.tap();
+  stopRest(); renderWorkout();
+}
+function finishWorkout() {
+  const t = state.today;
+  const rec = { id: uid(), dateKey: t.dateKey, num: t.num, type: t.type, ts: Date.now(), extra: !!t.extra };
+  state.workouts.push(rec);
+  stopRest(); plank.running = false;
+  save();
+  SFX.win(); vibrate([40, 60, 40]); confetti();
+  renderWorkout();
+  toast('🎉', 'Тренировка ' + t.type + ' №' + t.num + ' завершена!');
+}
+async function startExtra() {
+  const ok = await confirmDialog({ title: 'Тренировка вне графика?', text: 'Сегодня день отдыха. Добавим тренировку ' + typeOf(state.today.type).name + ' поверх графика — прогресс будет засчитан.', ok: 'Начать' });
+  if (!ok) return;
+  state.today.extra = true; save(); SFX.tap(); renderWorkout();
+}
+async function cancelExtra() {
+  const ok = await confirmDialog({ title: 'Отменить тренировку?', text: 'Сегодняшняя сессия вне графика будет отменена, уже отмеченные круги сгорят.', ok: 'Отменить' });
+  if (!ok) return;
+  const t = state.today;
+  t.extra = false; t.roundsDone = 0; t.times = []; save(); SFX.del(); renderWorkout();
+}
+
+/* ================= ДАННЫЕ: ЭКСПОРТ / СБРОС ================= */
+function exportData() {
+  try {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'massa45-export-' + todayKey() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('💾', 'Данные выгружены в файл');
+  } catch (e) { toast('⚠️', 'Экспорт не сработал в этом браузере'); }
+}
+async function resetAll() {
+  const ok = await confirmDialog({ title: 'Сбросить все данные?', text: 'Тренировки, питание и замеры веса будут удалены безвозвратно. Это действие нельзя отменить.', ok: 'Сбросить' });
+  if (!ok) return;
+  try {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(KEY_LEGACY);
+  } catch (e) {}
+  location.reload();
+}
+
+/* ================= ОБРАБОТЧИК СОБЫТИЙ (делегирование) ================= */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const act = el.dataset.action;
+  switch (act) {
+    case 'tab': SFX.tap(); switchTab(el.dataset.tab); break;
+    case 'sound':
+      state.sound = !state.sound; save(); renderHeader();
+      if (state.sound) SFX.tap();
+      break;
+    case 'toast-close': hideToast(); break;
+    case 'toast-action': { const cb = toastCb; hideToast(); cb && cb(); break; }
+    case 'modal-cancel': closeModal(false); break;
+    case 'modal-ok': closeModal(true); break;
+    case 'plank-toggle': plankToggle(); break;
+    case 'plank-reset': plankReset(); break;
+    case 'round': markRound(); break;
+    case 'undo-round': undoRound(); break;
+    case 'skip-rest': stopRest(); updateRestDom(); SFX.tap(); break;
+    case 'start-extra': startExtra(); break;
+    case 'cancel-extra': cancelExtra(); break;
+    case 'food-cancel-edit': resetFoodForm(); break;
+    case 'quick-food': {
+      const q = QUICK[parseInt(el.dataset.idx, 10)];
+      if (!q) break;
+      addFoodItem(q.n, q.k, q.p);
+      switchTab('food');
+      break;
+    }
+    case 'food-edit': {
+      const f = state.foods.find(x => x.id === el.dataset.id);
+      if (!f) break;
+      foodEditId = f.id;
+      $('#fName').value = f.name; $('#fKcal').value = f.kcal; $('#fProt').value = String(f.protein).replace('.', ',');
+      $('#foodFormTitle').textContent = 'Редактировать запись';
+      $('#foodSubmitLbl').textContent = 'Сохранить';
+      $('#foodCancel').classList.remove('hidden');
+      switchTab('food'); $('#fName').focus();
+      break;
+    }
+    case 'food-del': {
+      const i = state.foods.findIndex(x => x.id === el.dataset.id);
+      if (i < 0) break;
+      const [f] = state.foods.splice(i, 1); save(); SFX.del(); renderFood();
+      toast('🗑️', '«' + esc(f.name) + '» удалено', { label: 'Отменить', cb: () => { state.foods.push(f); save(); renderFood(); } });
+      break;
+    }
+    case 'weight-del': {
+      const i = state.weights.findIndex(x => x.id === el.dataset.id);
+      if (i < 0) break;
+      const [w] = state.weights.splice(i, 1); save(); SFX.del(); renderWeight();
+      toast('🗑️', 'Замер ' + fmtW(w.value) + ' кг удалён', { label: 'Отменить', cb: () => { state.weights.push(w); save(); renderWeight(); } });
+      break;
+    }
+    case 'wstep': {
+      const inp = $('#wWeight');
+      const cur = parseNum(inp.value);
+      const base = isFinite(cur) ? cur : START_W;
+      inp.value = fmtW(Math.round((base + parseFloat(el.dataset.d))*10)/10);
+      SFX.tap(); break;
+    }
+    case 'export': exportData(); break;
+    case 'reset-all': resetAll(); break;
+  }
+});
+
+/* ================= ФОРМЫ ================= */
+$('#foodForm').addEventListener('submit', e => { e.preventDefault(); submitFood(); });
+$('#weightForm').addEventListener('submit', e => { e.preventDefault(); submitWeight(); });
+[['#fKcal', 0], ['#fProt', 1], ['#wWeight', 1]].forEach(([sel, dot]) => {
+  $(sel).addEventListener('input', e => {
+    e.target.value = e.target.value.replace(dot ? /[^\d.,]/g : /[^\d]/g, '').replace('.', ',');
+    if ((e.target.value.match(/,/g) || []).length > 1) e.target.value = e.target.value.slice(0, -1);
+  });
+});
+
+/* ================= ТИКЕР ТАЙМЕРОВ ================= */
+let lastBeepSec = -1;
+setInterval(() => {
+  const now = Date.now();
+  if (plank.running) {
+    plank.left = Math.max(0, plank.endAt - now);
+    const sec = Math.ceil(plank.left/1000);
+    if (sec <= 3 && sec >= 1 && sec !== lastBeepSec) { lastBeepSec = sec; SFX.beep(); }
+    if (plank.left <= 0) {
+      plank.running = false; plank.done = true;
+      SFX.timer(); vibrate([50, 40, 50, 40, 120]);
+    }
+    updatePlankDom();
+  }
+  if (rest) {
+    if (now >= rest.endAt) { stopRest(); SFX.beep(); updateRestDom(); }
+    else tickRestDom();
+  }
+}, 200);
+
+/* ================= СМЕНА ДНЯ ================= */
+setInterval(() => {
+  if (state.today && state.today.dateKey !== todayKey()) {
+    initSession(); renderHeader();
+    if (curTab === 'workout') renderWorkout();
+  }
+}, 30000);
+
+/* ================= ОБРАБОТКА ВИДИМОСТИ ВКЛАДКИ ================= */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    renderHeader();
+    if (curTab === 'workout') renderWorkout();
+    else if (curTab === 'food') renderFood();
+  }
+});
+
+/* ================= ИНИЦИАЛИЗАЦИЯ ================= */
+function renderAll() { renderHeader(); renderWorkout(); renderFood(); renderWeight(); renderProfile(); }
+
+// Предупреждение если хранилище недоступно
+if (storageBroken) {
+  setTimeout(() => toast('⚠️', 'Хранилище браузера недоступно — данные не сохранятся после перезагрузки'), 400);
+}
+
+initSession();
+renderAll();
+renderQuickChips();
+switchTab('workout');
+if (!state.greetKey || state.greetKey !== todayKey()) {
+  state.greetKey = todayKey(); save();
+  setTimeout(() => toast('👋', 'Привет! Норма сегодня: ' + fmtInt(KCAL_GOAL) + ' ккал и ' + PROT_GOAL + ' г белка'), 600);
+}
+
+/* ================= SERVICE WORKER (offline) ================= */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    // Для offline режима можно зарегистрировать SW здесь
+    // navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
